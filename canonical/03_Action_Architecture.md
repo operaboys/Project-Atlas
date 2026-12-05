@@ -1545,9 +1545,9 @@ Atlas internals
 14. Timeout policy کجا قرار می‌گیرد؟
 15. Unknown state چگونه persist/resolve می‌شود؟
 16. Execution concurrency و queue policy طبق تصمیم معماری §65.1 تعریف شده‌اند؛ جزئیات ظرفیت و validation همچنان evidence-dependent هستند.
-18. آیا Action می‌تواند Action دیگری را مستقیم invoke کند؟
-19. Context resolution چه lifecycleای دارد؟
-20. Action backward compatibility چگونه مدیریت می‌شود؟
+17. آیا Action می‌تواند Action دیگری را مستقیم invoke کند؟
+18. Context resolution چه lifecycleای دارد؟
+19. Action backward compatibility چگونه مدیریت می‌شود؟
 
 این موارد نباید با حدس نهایی شوند.
 

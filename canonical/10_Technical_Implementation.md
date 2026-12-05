@@ -468,18 +468,42 @@ Never implement:
 catch → retry automatically
 for unknown side effects.
 
-##22. Concurrency
+##22. Concurrency — Bounded Resource-Aware Execution
 
-Critical operations need explicit concurrency semantics.
+Atlas uses bounded, resource-aware concurrency rather than a global single-active-execution lock.
 
-Questions:
-Can two instances run?
-Can same project mutate concurrently?
-Can two writes target same resource?
-Who owns cancellation?
-Which result wins?
+### Execution isolation
 
-Do not solve concurrency by arbitrary global locks before evidence.
+Each Execution owns an independent lifecycle, durable identity, timeout monitor, cancellation state, callback/result correlation and presentation state. A single running flag, latest-execution slot or replaceable global timeout is not a valid implementation for concurrent work.
+
+### Resource claims
+
+Each Action declares the resources it reads or mutates and the access mode for each claim:
+
+- SHARED_READ: compatible with other readers.
+- EXCLUSIVE_WRITE: conflicts with readers or writers of the same logical resource.
+- Broader claims may be used when the Action's side effects cannot be bounded.
+
+Resource keys must support hierarchical conflict checks. Parent/child path relationships and domain-level ownership must be considered; string equality alone is insufficient. Multiple claims for one Execution are acquired atomically in deterministic order. Conflicting requests follow the explicit queue/reject policy; they must never race merely because their Execution IDs differ.
+
+### Durable ownership and Unknown
+
+Active claims are persisted with the durable Execution record or an equivalent recoverable ownership record. Process death must not silently release claims while an external side effect may still be active.
+
+Unknown retains only the claims belonging to that Execution. Independent work may continue when its claims do not conflict. If an Action's possible side effects cannot be bounded, use a conservative Capability-level claim. Release claims only after authoritative terminal evidence or an explicit, evidence-backed operator resolution.
+
+### Capacity and queue
+
+A separate bounded capacity controller limits resource consumption. Capacity exhaustion applies backpressure and may leave accepted work queued; it is not equivalent to a semantic resource conflict. Numeric limits, queue fairness and wait policy remain evidence-dependent and must be measured on target devices.
+
+### Dispatch and recovery invariants
+
+- Never automatically redispatch an Execution that may have crossed the dispatch boundary (DISPATCH_INTENT, DISPATCHED or UNKNOWN).
+- Queue recovery may resume only work with durable proof that dispatch never began, under an explicit queue/restart policy.
+- Startup recovery readiness is a separate initialization gate. It may temporarily pause admission until unresolved records and claims are reconciled; it must not turn every unrelated Unknown into a global permanent lock.
+- Background non-interactive execution and foreground interactive terminal sessions have separate ownership, cancellation and UX policies.
+
+These rules define the architecture. They do not authorize changes to the active database, schema, migrations, bootstrap or existing user data. Any persistence or wiring change requires its own safety review and explicit approval.
 
 ##23. State Ownership
 

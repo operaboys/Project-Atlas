@@ -1544,13 +1544,37 @@ Atlas internals
 13. Retry policy کجا قرار می‌گیرد؟
 14. Timeout policy کجا قرار می‌گیرد؟
 15. Unknown state چگونه persist/resolve می‌شود؟
-16. Execution concurrency چگونه مدیریت می‌شود؟
-17. آیا Actionها queue می‌شوند؟
+16. Execution concurrency و queue policy طبق تصمیم معماری §65.1 تعریف شده‌اند؛ جزئیات ظرفیت و validation همچنان evidence-dependent هستند.
 18. آیا Action می‌تواند Action دیگری را مستقیم invoke کند؟
 19. Context resolution چه lifecycleای دارد؟
 20. Action backward compatibility چگونه مدیریت می‌شود؟
 
 این موارد نباید با حدس نهایی شوند.
+
+---
+
+## 65.1. Accepted Decision — Bounded Resource-Aware Concurrency
+
+**Status: ACCEPTED ARCHITECTURE DECISION**
+
+Atlas از اجرای هم‌زمانِ محدود و آگاه از منابع پشتیبانی می‌کند. اجرای تک‌به‌تک و یک قفل سراسری برای تمام Executionها، الزام معماری Atlas نیست.
+
+اصول تصمیم:
+
+1. هر Execution هویت و lifecycle مستقل دارد؛ state، timeout، cancellation، callback/result correlation و UI representation آن نباید به یک متغیر یا timer سراسری وابسته باشد.
+2. هر Action باید منابعی را که می‌خواند یا تغییر می‌دهد اعلام کند. حداقل access modeها عبارت‌اند از Shared/Read و Exclusive/Write.
+3. Executionهایی با resource claimهای سازگار می‌توانند هم‌زمان اجرا شوند. claimهای متعارض باید بر اساس policy مشخص serialize یا reject شوند؛ صرفاً متفاوت بودن Execution ID به معنی مستقل بودن اثرات نیست.
+4. Resource identity باید سلسله‌مراتبی باشد. برای نمونه، تغییر parent directory می‌تواند با عملیات روی child آن تعارض داشته باشد؛ بررسی فقط برابری رشته‌ای path کافی نیست.
+5. مجموعه claimهای یک Execution باید به‌صورت اتمیک تخصیص یابد. اگر چند resource لازم است، ترتیب acquisition باید deterministic باشد تا احتمال deadlock کاهش یابد.
+6. Claimهای فعال باید همراه وضعیت durable Execution قابل بازیابی باشند. قطع process نباید به‌طور ضمنی claim مربوط به یک side effect نامعلوم را آزاد کند.
+7. Unknown فقط claimهای همان Execution را حفظ می‌کند. Executionهای نامرتبط می‌توانند ادامه یابند. اگر محدوده اثر یک Action قابل تعیین نیست، claim باید به سطح Capability یا resource گسترده‌تر شود.
+8. ظرفیت کلی اجرا از resource locking جداست. Atlas می‌تواند سقف هم‌زمانی محدود داشته باشد و درخواست‌های پذیرفته‌شده را در Queue نگه دارد؛ این سقف به معنی single-active policy نیست.
+9. هیچ Execution با وضعیت DISPATCH_INTENT، DISPATCHED یا UNKNOWN نباید خودکار دوباره dispatch شود. Queue و retry برای کاری که با شواهد durable ثابت شده هنوز dispatch نشده، policy جداگانه می‌خواهند.
+10. Startup recovery readiness یک initialization gate مستقل است؛ آماده نبودن recovery می‌تواند admission را موقتاً متوقف کند، اما وجود یک Unknown نامرتبط نباید کل سیستم را برای همیشه قفل کند.
+
+**حدود تصمیم:** عدد ظرفیت هم‌زمانی، زمان انتظار Queue، fairness، eviction و session limit در این مرحله قفل نمی‌شوند. این مقادیر باید با تست مرحله‌ای و evidence روی دستگاه تعیین شوند. Interactive/foreground terminal نیز policy و UX جدا از non-interactive background Actions خواهد داشت.
+
+این تصمیم معماری، مجوز تغییر implementation، database، schema، migration، bootstrap یا اجرای دستگاهی نیست. هر تغییر اجرایی به safety gate و approval مستقل نیاز دارد.
 
 ---
 

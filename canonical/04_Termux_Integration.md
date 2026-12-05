@@ -2062,6 +2062,26 @@ Final Termux Adapter API
 
 ---
 
+# 73. Bounded Concurrency Across the Termux Boundary
+
+Atlas may issue multiple independent non-interactive background RUN_COMMAND requests. Termux's ability to host multiple tasks/sessions is not a reason to assume unlimited capacity, and it does not define Atlas's resource-safety policy.
+
+The integration contract is therefore:
+
+- Each dispatched Execution has its own execution identity, result destination and callback correlation. Callback arrival order must not affect which Execution receives a result.
+- Atlas admission is governed by the Action's declared resource claims and a separate bounded capacity policy. A global single-active guard is not a Termux transport requirement.
+- Resource conflicts are decided by Atlas before dispatch. Termux remains responsible for executing the accepted request; Atlas must not assume that independent request IDs imply independent filesystem or process effects.
+- An Unknown result retains the affected Execution's resource claims until authoritative evidence or an explicit evidence-backed resolution is available. Unrelated claims remain eligible for admission.
+- A claim that cannot be bounded safely must be widened to a Capability-level or other conservative scope. The integration layer must not release it merely because a callback timed out or the Android process restarted.
+- No automatic redispatch is allowed after dispatch may have occurred. A lost callback is not proof that the Termux task stopped.
+- Startup recovery readiness is a separate admission prerequisite, not a substitute for resource-aware concurrency.
+
+Initial concurrency validation must use non-interactive background RUN_COMMAND tasks, with independent result destinations and deliberately reversed callback order. Foreground interactive terminal sessions require a separate UX, ownership and cancellation policy; they are not implicitly covered by the background test.
+
+Device resource limits, maximum background task count, and fairness remain validation-dependent. Atlas must apply backpressure rather than claim unlimited concurrency.
+
+---
+
 # Document Status
 
 **Technical Architecture Draft / Validation Required**

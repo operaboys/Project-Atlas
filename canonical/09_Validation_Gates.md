@@ -771,6 +771,25 @@ Terminal remains first-class
 Evidence before irreversible implementation choices
 ```
 
+## 19.1. Concurrency Validation Gate
+
+**Architecture decision:** Bounded Resource-Aware Concurrency is accepted. Its implementation and operational limits remain subject to validation.
+
+The following evidence is required before concurrency can be considered validated:
+
+1. Two independent non-interactive background Executions overlap in time.
+2. Each Execution receives a distinct callback/result destination. Deliver callbacks in reverse order and prove strict execution-ID correlation.
+3. Two Actions with independent resource claims run concurrently.
+4. Conflicting claims for the same resource are serialized or rejected according to the declared policy.
+5. Hierarchical conflicts are covered: a parent-resource mutation must conflict with an operation on a child where the semantics require it.
+6. An Unknown Execution retains its own claims while an unrelated resource remains available.
+7. Two timeout monitors coexist and resolve independently; scheduling one Execution must not replace or cancel another Execution's timer.
+8. Capacity saturation applies bounded queue/backpressure without dropping, duplicating or mis-correlating accepted work.
+9. Process restart reconciles every unresolved Execution and its claims; no ambiguous Execution is redispatched.
+10. Foreground interactive terminal concurrency, session ownership and cancellation are validated separately.
+
+A passing unit test or emulator overlap test does not alone establish the safe maximum task count on the user's device. Capacity limits must be introduced gradually and supported by real-device evidence. Until then, keep the configured limit conservative and explicit.
+
 ## 20. Minimal End-to-End Acceptance
 
 قبل از implementation گسترده، این flow باید روی device واقعی قابل اثبات باشد:

@@ -3,7 +3,7 @@
 > سند: `03_Action_Architecture.md`
 > Version: `1.0-draft`
 > Date: 2026-08-30
-> Status: **Architecture Draft / Decision Candidate**
+> Status: **Architecture Draft / Decision Candidate — concurrency policy accepted in §65.1**
 > Position: **03 — Action Architecture**
 > Depends on: `01_Core_Philosophy.md`, `02_Capability_Model.md`
 > Next: `04_Termux_Integration.md`
